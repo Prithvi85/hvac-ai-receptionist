@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HVAC AI Receptionist & Dispatch Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.3);
+    }
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; background: #0f172a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-size: 0.9rem; font-family: inherit;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button {
+      cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px;
+      font-weight: 600; font-size: 0.88rem; transition: opacity .15s;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-amber { background: rgba(245, 158, 11, 0.2); color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .preset {
+      background: #0f172a; color: var(--muted); border: 1px solid var(--border);
+      font-size: 0.78rem; padding: 6px 10px;
+    }
+    .preset:hover { color: var(--text); border-color: var(--accent); }
+    .result-box {
+      margin-top: 14px; padding: 12px; border-radius: 8px;
+      background: #0f172a; border: 1px solid var(--border); font-size: 0.86rem;
+      display: none;
+    }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    }
+    .pill-emergency { background: rgba(239,68,68,0.2); color: var(--red); }
+    .pill-urgent { background: rgba(245,158,11,0.2); color: var(--amber); }
+    .pill-routine { background: rgba(34,197,94,0.2); color: var(--green); }
+    .item {
+      border-top: 1px solid var(--border); padding: 12px 0; font-size: 0.86rem;
+    }
+    .item:first-child { border-top: none; padding-top: 0; }
+    .meta { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+    .empty { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="bizName">HVAC AI Receptionist & Dispatch Demo</h1>
+        <div class="subtitle">Vapi Voice AI • Escalation Routing • Jobber CRM Sync • Twilio SMS</div>
+      </div>
+      <span class="badge" id="modeBadge">Loading...</span>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Simulate Inbound Call (Vapi Tool Call)</h2>
+        <div class="preset-row">
+          <button class="preset" onclick="setPreset('gas')">Preset: Gas Leak (Emergency)</button>
+          <button class="preset" onclick="setPreset('noheat')">Preset: No Heat (Urgent)</button>
+          <button class="preset" onclick="setPreset('tuneup')">Preset: AC Tune-Up (Routine)</button>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Caller Name</label>
+            <input id="callerName" value="Sarah Jenkins" />
+          </div>
+          <div>
+            <label>Caller Phone</label>
+            <input id="callerPhone" value="+15552345678" />
+          </div>
+        </div>
+
+        <label>Service Address</label>
+        <input id="address" value="742 Evergreen Terrace, Austin, TX" />
+
+        <div class="row">
+          <div>
+            <label>Service Type</label>
+            <select id="serviceType">
+              <option>AC Repair</option>
+              <option>Heating Repair</option>
+              <option>Seasonal Tune-Up</option>
+              <option>Thermostat Issue</option>
+              <option>Water Leak / Drain Line</option>
+              <option>Gas / CO Emergency</option>
+            </select>
+          </div>
+          <div>
+            <label>Preferred Slot (Jobber)</label>
+            <select id="slot"></select>
+          </div>
+        </div>
+
+        <label>Caller Transcript / Issue Summary</label>
+        <textarea id="transcript">Hi, my AC is working fine but I'd like to schedule a seasonal tune-up and filter change for next week.</textarea>
+
+        <div class="btn-row">
+          <button class="btn-primary" onclick="simulateCall()">Run AI Triage & Dispatch</button>
+          <button class="btn-amber" onclick="simulateMissedCall()">Simulate Missed Call Text-Back</button>
+        </div>
+
+        <div class="result-box" id="resultBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>Jobber CRM Bookings</h2>
+        <div id="bookingsList" class="empty">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h2>Twilio SMS Activity Log</h2>
+        <div id="smsList" class="empty">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Inbound Call Triage</h2>
+        <div id="callsList" class="empty">No calls simulated yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setPreset(kind) {
+      if (kind === 'gas') {
+        document.getElementById('serviceType').value = 'Gas / CO Emergency';
+        document.getElementById('transcript').value =
+          "I smell gas near my furnace in the basement, kind of a rotten egg smell!";
+      } else if (kind === 'noheat') {
+        document.getElementById('serviceType').value = 'Heating Repair';
+        document.getElementById('transcript').value =
+          "We have no heat and it's freezing outside. Our furnace is completely dead.";
+      } else {
+        document.getElementById('serviceType').value = 'Seasonal Tune-Up';
+        document.getElementById('transcript').value =
+          "Hi, I'd like to book a routine AC tune-up and filter replacement.";
+      }
+    }
+
+    async function refreshState() {
+      const res = await fetch('/api/state');
+      const data = await res.json();
+      document.getElementById('bizName').textContent = `${data.business_name} — AI Receptionist`;
+      document.getElementById('modeBadge').textContent = data.mock_mode
+        ? 'MOCK MODE (No API Keys Needed)' : 'LIVE MODE';
+
+      const slotSel = document.getElementById('slot');
+      if (slotSel.options.length === 0) {
+        data.available_slots.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s; opt.textContent = s;
+          slotSel.appendChild(opt);
+        });
+      }
+
+      const bDiv = document.getElementById('bookingsList');
+      bDiv.innerHTML = data.bookings.length ? data.bookings.map(b => `
+        <div class="item">
+          <div>
+            <strong>${b.job_number}</strong> — ${b.service_type}
+            <span class="pill pill-${b.urgency}">${b.urgency}</span>
+          </div>
+          <div class="meta">${b.customer_name} • ${b.phone} • ${b.address}</div>
+          <div class="meta">Scheduled: ${b.scheduled_start}</div>
+          <div style="margin-top:6px;">
+            <button class="btn-secondary" style="padding:4px 10px;font-size:0.76rem;" onclick="sendReminder('${b.id}')">
+              Send SMS Reminder
+            </button>
+          </div>
+        </div>
+      `).join('') : '<div class="empty">No bookings yet.</div>';
+
+      const sDiv = document.getElementById('smsList');
+      sDiv.innerHTML = data.sms_logs.length ? data.sms_logs.map(s => `
+        <div class="item">
+          <div><strong>${s.message_type}</strong> <span class="meta">→ ${s.to_number}</span></div>
+          <div style="margin-top:4px;">${s.body}</div>
+          <div class="meta">${s.provider} • ${s.status}</div>
+        </div>
+      `).join('') : '<div class="empty">No SMS messages sent yet.</div>';
+
+      const cDiv = document.getElementById('callsList');
+      cDiv.innerHTML = data.call_logs.length ? data.call_logs.map(c => `
+        <div class="item">
+          <div>
+            <strong>${c.caller_name}</strong> (${c.caller_phone})
+            <span class="pill pill-${c.triage.urgency}">${c.triage.urgency}</span>
+          </div>
+          <div class="meta">Route: <strong>${c.triage.route}</strong> • Rule: ${c.triage.matched_rules.join(', ')}</div>
+          <div style="margin-top:4px;">${c.transcript}</div>
+        </div>
+      `).join('') : '<div class="empty">No calls simulated yet.</div>';
+    }
+
+    async function simulateCall() {
+      const payload = {
+        caller_name: document.getElementById('callerName').value,
+        caller_phone: document.getElementById('callerPhone').value,
+        address: document.getElementById('address').value,
+        service_type: document.getElementById('serviceType').value,
+        preferred_slot: document.getElementById('slot').value,
+        transcript: document.getElementById('transcript').value,
+      };
+      const res = await fetch('/api/simulate/call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      const box = document.getElementById('resultBox');
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div><strong>Outcome:</strong> <span class="pill pill-${data.triage.urgency}">${data.triage.urgency}</span>
+        → <strong>${data.triage.route}</strong></div>
+        <div class="meta" style="margin-top:4px;">${data.triage.reason}</div>
+        ${data.triage.safety_message ? `<div style="margin-top:6px;color:#fca5a5;"><strong>Safety Script:</strong> ${data.triage.safety_message}</div>` : ''}
+        ${data.booking ? `<div style="margin-top:6px;color:#86efac;"><strong>Jobber Job Created:</strong> ${data.booking.job_number} for ${data.booking.scheduled_start}</div>` : ''}
+      `;
+      await refreshState();
+    }
+
+    async function simulateMissedCall() {
+      const from = document.getElementById('callerPhone').value;
+      await fetch('/api/simulate/missed-call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ From: from, CallStatus: 'no-answer' }),
+      });
+      await refreshState();
+    }
+
+    async function sendReminder(bookingId) {
+      await fetch(`/api/bookings/${bookingId}/remind`, { method: 'POST' });
+      await refreshState();
+    }
+
+    refreshState();
+  </script>
+</body>
+</html>
