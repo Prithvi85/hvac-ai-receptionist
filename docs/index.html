@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apex Comfort HVAC — AI Receptionist & Dispatch Demo</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 24px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 12px; margin-bottom: 24px;
+    }
+    h1 { margin: 0; font-size: 1.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .badge {
+      padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56,189,248,0.3);
+    }
+    .grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 20px;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; background: #0f172a; color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      font-size: 0.9rem; font-family: inherit;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+    button {
+      cursor: pointer; border: none; border-radius: 8px; padding: 10px 16px;
+      font-weight: 600; font-size: 0.88rem; transition: opacity .15s;
+    }
+    button:hover { opacity: 0.9; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-amber { background: rgba(245, 158, 11, 0.2); color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
+    .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .preset {
+      background: #0f172a; color: var(--muted); border: 1px solid var(--border);
+      font-size: 0.78rem; padding: 6px 10px;
+    }
+    .preset:hover { color: var(--text); border-color: var(--accent); }
+    .result-box {
+      margin-top: 14px; padding: 12px; border-radius: 8px;
+      background: #0f172a; border: 1px solid var(--border); font-size: 0.86rem;
+      display: none;
+    }
+    .pill {
+      display: inline-block; padding: 2px 8px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    }
+    .pill-emergency { background: rgba(239,68,68,0.2); color: var(--red); }
+    .pill-urgent { background: rgba(245,158,11,0.2); color: var(--amber); }
+    .pill-routine { background: rgba(34,197,94,0.2); color: var(--green); }
+    .item {
+      border-top: 1px solid var(--border); padding: 12px 0; font-size: 0.86rem;
+    }
+    .item:first-child { border-top: none; padding-top: 0; }
+    .meta { color: var(--muted); font-size: 0.78rem; margin-top: 4px; }
+    .empty { color: var(--muted); font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Apex Comfort HVAC — AI Receptionist</h1>
+        <div class="subtitle">Vapi Voice AI • Escalation Routing • Jobber CRM Sync • Twilio SMS</div>
+      </div>
+      <span class="badge">LIVE DEMO (Cloudflare Pages • Mock Mode)</span>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Simulate Inbound Call (Vapi Tool Call)</h2>
+        <div class="preset-row">
+          <button class="preset" onclick="setPreset('gas')">Preset: Gas Leak (Emergency)</button>
+          <button class="preset" onclick="setPreset('noheat')">Preset: No Heat (Urgent)</button>
+          <button class="preset" onclick="setPreset('tuneup')">Preset: AC Tune-Up (Routine)</button>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Caller Name</label>
+            <input id="callerName" value="Sarah Jenkins" />
+          </div>
+          <div>
+            <label>Caller Phone</label>
+            <input id="callerPhone" value="+15552345678" />
+          </div>
+        </div>
+
+        <label>Service Address</label>
+        <input id="address" value="742 Evergreen Terrace, Austin, TX" />
+
+        <div class="row">
+          <div>
+            <label>Service Type</label>
+            <select id="serviceType">
+              <option>AC Repair</option>
+              <option>Heating Repair</option>
+              <option>Seasonal Tune-Up</option>
+              <option>Thermostat Issue</option>
+              <option>Water Leak / Drain Line</option>
+              <option>Gas / CO Emergency</option>
+            </select>
+          </div>
+          <div>
+            <label>Preferred Slot (Jobber)</label>
+            <select id="slot"></select>
+          </div>
+        </div>
+
+        <label>Caller Transcript / Issue Summary</label>
+        <textarea id="transcript">Hi, my AC is working fine but I'd like to schedule a seasonal tune-up and filter change for next week.</textarea>
+
+        <div class="btn-row">
+          <button class="btn-primary" onclick="simulateCall()">Run AI Triage & Dispatch</button>
+          <button class="btn-amber" onclick="simulateMissedCall()">Simulate Missed Call Text-Back</button>
+        </div>
+
+        <div class="result-box" id="resultBox"></div>
+      </div>
+
+      <div class="card">
+        <h2>Jobber CRM Bookings</h2>
+        <div id="bookingsList" class="empty">Loading...</div>
+      </div>
+
+      <div class="card">
+        <h2>Twilio SMS Activity Log</h2>
+        <div id="smsList" class="empty">No SMS messages sent yet.</div>
+      </div>
+
+      <div class="card">
+        <h2>Recent Inbound Call Triage</h2>
+        <div id="callsList" class="empty">No calls simulated yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const BUSINESS_NAME = "Apex Comfort HVAC";
+    const ON_CALL_NUMBER = "+15550199999";
+
+    const EMERGENCY_RULES = [
+      ["gas_leak", /\b(gas\s*leak|smell\s*(of\s*)?gas|rotten\s*egg|mercaptan)\b/i,
+        "Potential gas leak detected. Advise caller to evacuate and call 911/gas utility, then escalate to on-call lead."],
+      ["carbon_monoxide", /\b(carbon\s*monoxide|co\s*alarm|co\s*detector|beeping\s*co)\b/i,
+        "Carbon monoxide alarm triggered. Advise immediate evacuation and escalate to on-call team."],
+      ["electrical_fire_risk", /\b(burning\s*smell|smoke|sparks?|arcing|fire|electrical\s*smell)\b/i,
+        "Possible electrical hazard or burning smell from HVAC unit. Advise shutting off breaker if safe and escalate immediately."]
+    ];
+
+    const URGENT_RULES = [
+      ["no_heat_emergency", /\b(no\s*heat|furnace\s*(is\s*)?(dead|out|not\s*working)|freezing|below\s*freezing)\b/i,
+        "Loss of heat reported. Route to on-call technician."],
+      ["no_cooling_urgent", /\b(no\s*ac|no\s*cooling|ac\s*(is\s*)?(dead|out|not\s*blowing\s*cold)|over\s*90|elderly|infant|medical)\b/i,
+        "Critical cooling outage or vulnerable household member mentioned. Route to on-call technician."],
+      ["active_water_leak", /\b(water\s*leak(ing)?|flooding|dripping\s*from\s*ceiling|overflowing\s*drain\s*pan|standing\s*water)\b/i,
+        "Active condensate or water leak risking property damage. Route to on-call technician."],
+      ["refrigerant_leak", /\b(refrigerant|freon|chemical\s*smell|hissing\s*pipe|frozen\s*coil)\b/i,
+        "Possible refrigerant leak or severely iced coil. Route to on-call technician."]
+    ];
+
+    function buildSlots() {
+      const slots = [];
+      const now = new Date();
+      for (let d = 1; d <= 3; d++) {
+        const day = new Date(now.getTime() + d * 86400000);
+        const dateStr = day.toISOString().slice(0, 10);
+        ["09:00", "13:00", "16:00"].forEach(t => slots.push(`${dateStr} ${t}`));
+      }
+      return slots;
+    }
+
+    const availableSlots = buildSlots();
+    let jobCounter = 1042;
+    const state = {
+      bookings: [
+        {
+          id: "job_1041",
+          job_number: "J-1041",
+          customer_name: "Marcus Reed",
+          phone: "+15553014422",
+          address: "1208 Oak Hollow Dr, Austin, TX",
+          service_type: "Seasonal Tune-Up",
+          scheduled_start: availableSlots[1] || "2026-12-23 14:00",
+          urgency: "routine"
+        }
+      ],
+      sms_logs: [],
+      call_logs: []
+    };
+
+    function evaluateEscalation(transcript) {
+      const text = (transcript || "").toLowerCase();
+      for (const [rule, pattern, reason] of EMERGENCY_RULES) {
+        if (pattern.test(text)) {
+          return {
+            urgency: "emergency",
+            route: "transfer_on_call",
+            matched_rules: [rule],
+            reason,
+            safety_message: "For your safety, please leave the home immediately if you smell gas, hear a CO alarm, or see smoke, and call 911 from outside. I am transferring you to our on-call emergency dispatcher now."
+          };
+        }
+      }
+      for (const [rule, pattern, reason] of URGENT_RULES) {
+        if (pattern.test(text)) {
+          return {
+            urgency: "urgent",
+            route: "transfer_on_call",
+            matched_rules: [rule],
+            reason,
+            safety_message: null
+          };
+        }
+      }
+      return {
+        urgency: "routine",
+        route: "book_appointment",
+        matched_rules: ["routine_service"],
+        reason: "No emergency or urgent safety rules matched. Proceed to live Jobber booking.",
+        safety_message: null
+      };
+    }
+
+    function setPreset(kind) {
+      if (kind === 'gas') {
+        document.getElementById('serviceType').value = 'Gas / CO Emergency';
+        document.getElementById('transcript').value =
+          "I smell gas near my furnace in the basement, kind of a rotten egg smell!";
+      } else if (kind === 'noheat') {
+        document.getElementById('serviceType').value = 'Heating Repair';
+        document.getElementById('transcript').value =
+          "We have no heat and it's freezing outside. Our furnace is completely dead.";
+      } else {
+        document.getElementById('serviceType').value = 'Seasonal Tune-Up';
+        document.getElementById('transcript').value =
+          "Hi, I'd like to book a routine AC tune-up and filter replacement.";
+      }
+    }
+
+    function render() {
+      const slotSel = document.getElementById('slot');
+      if (slotSel.options.length === 0) {
+        availableSlots.forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s; opt.textContent = s;
+          slotSel.appendChild(opt);
+        });
+      }
+
+      document.getElementById('bookingsList').innerHTML = state.bookings.map(b => `
+        <div class="item">
+          <div>
+            <strong>${b.job_number}</strong> — ${b.service_type}
+            <span class="pill pill-${b.urgency}">${b.urgency}</span>
+          </div>
+          <div class="meta">${b.customer_name} • ${b.phone} • ${b.address}</div>
+          <div class="meta">Scheduled: ${b.scheduled_start}</div>
+          <div style="margin-top:6px;">
+            <button class="btn-secondary" style="padding:4px 10px;font-size:0.76rem;" onclick="sendReminder('${b.id}')">
+              Send SMS Reminder
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('smsList').innerHTML = state.sms_logs.length ? state.sms_logs.map(s => `
+        <div class="item">
+          <div><strong>${s.message_type}</strong> <span class="meta">→ ${s.to_number}</span></div>
+          <div style="margin-top:4px;">${s.body}</div>
+          <div class="meta">twilio_mock • delivered_mock</div>
+        </div>
+      `).join('') : '<div class="empty">No SMS messages sent yet.</div>';
+
+      document.getElementById('callsList').innerHTML = state.call_logs.length ? state.call_logs.map(c => `
+        <div class="item">
+          <div>
+            <strong>${c.caller_name}</strong> (${c.caller_phone})
+            <span class="pill pill-${c.triage.urgency}">${c.triage.urgency}</span>
+          </div>
+          <div class="meta">Route: <strong>${c.triage.route}</strong> • Rule: ${c.triage.matched_rules.join(', ')}</div>
+          <div style="margin-top:4px;">${c.transcript}</div>
+        </div>
+      `).join('') : '<div class="empty">No calls simulated yet.</div>';
+    }
+
+    function simulateCall() {
+      const caller_name = document.getElementById('callerName').value;
+      const caller_phone = document.getElementById('callerPhone').value;
+      const address = document.getElementById('address').value;
+      const service_type = document.getElementById('serviceType').value;
+      const scheduled_start = document.getElementById('slot').value;
+      const transcript = document.getElementById('transcript').value;
+
+      const triage = evaluateEscalation(transcript);
+      let booking = null;
+
+      if (triage.route === "transfer_on_call") {
+        state.sms_logs.unshift({
+          message_type: "on_call_dispatch_alert",
+          to_number: ON_CALL_NUMBER,
+          body: `[URGENT DISPATCH] ${caller_name} (${caller_phone}) escalated by AI receptionist. Reason: ${triage.reason}`
+        });
+      } else {
+        booking = {
+          id: `job_${Date.now()}`,
+          job_number: `J-${jobCounter++}`,
+          customer_name: caller_name,
+          phone: caller_phone,
+          address,
+          service_type,
+          scheduled_start,
+          urgency: triage.urgency
+        };
+        state.bookings.unshift(booking);
+        state.sms_logs.unshift({
+          message_type: "appointment_confirmation",
+          to_number: caller_phone,
+          body: `${BUSINESS_NAME}: Confirmed! Job ${booking.job_number} (${service_type}) is scheduled for ${scheduled_start} at ${address}. Reply R to reschedule or call us anytime.`
+        });
+      }
+
+      state.call_logs.unshift({ caller_name, caller_phone, transcript, triage });
+
+      const box = document.getElementById('resultBox');
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div><strong>Outcome:</strong> <span class="pill pill-${triage.urgency}">${triage.urgency}</span>
+        → <strong>${triage.route}</strong></div>
+        <div class="meta" style="margin-top:4px;">${triage.reason}</div>
+        ${triage.safety_message ? `<div style="margin-top:6px;color:#fca5a5;"><strong>Safety Script:</strong> ${triage.safety_message}</div>` : ''}
+        ${booking ? `<div style="margin-top:6px;color:#86efac;"><strong>Jobber Job Created:</strong> ${booking.job_number} for ${booking.scheduled_start}</div>` : ''}
+      `;
+      render();
+    }
+
+    function simulateMissedCall() {
+      const from = document.getElementById('callerPhone').value;
+      state.sms_logs.unshift({
+        message_type: "missed_call_text_back",
+        to_number: from,
+        body: `Hi! This is ${BUSINESS_NAME}. Sorry we missed your call. Reply with what's going on (e.g., no cooling, furnace issue, or tune-up) and your address—our team will get you scheduled ASAP. If you smell gas or have a CO alarm, please call 911 immediately.`
+      });
+      render();
+    }
+
+    function sendReminder(bookingId) {
+      const b = state.bookings.find(x => x.id === bookingId);
+      if (!b) return;
+      state.sms_logs.unshift({
+        message_type: "appointment_reminder",
+        to_number: b.phone,
+        body: `Reminder from ${BUSINESS_NAME}: Your technician is scheduled for Job ${b.job_number} on ${b.scheduled_start} at ${b.address}. Reply YES to confirm or call us if you need to change your window.`
+      });
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
